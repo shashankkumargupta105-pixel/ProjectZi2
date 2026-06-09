@@ -45,8 +45,6 @@ A comprehensive industrial safety monitoring system built with Next.js 16, React
    npm install
    # or
    yarn install
-   # or
-   bun install
    ```
 
 3. **Set up environment variables**
@@ -67,8 +65,6 @@ A comprehensive industrial safety monitoring system built with Next.js 16, React
 5. **Run development server**
    ```bash
    npm run dev
-   # or
-   bun run dev
    ```
 
 6. **Open your browser**
@@ -76,13 +72,22 @@ A comprehensive industrial safety monitoring system built with Next.js 16, React
 
 ## 🚀 Deployment
 
-### Vercel (Recommended)
+### Vercel Hobby Plan Compatible
+
+This project is optimized for Vercel Hobby Plan with the following constraints:
+- **Function Duration**: 10 seconds max (reduced from 30)
+- **No Multi-Region**: Single region deployment
+- **Standard Build**: No standalone output required
 
 1. **Push your code to GitHub**
 2. **Connect to Vercel**
    - Go to [Vercel Dashboard](https://vercel.com)
    - Import your repository
-   - Configure environment variables
+   - Configure environment variables:
+     ```
+     DATABASE_URL="file:./dev.db"
+     NODE_ENV="production"
+     ```
 3. **Deploy automatically**
    - Vercel will automatically detect Next.js and deploy
 

@@ -1,21 +1,13 @@
 {
-  "buildCommand": "bun run build",
-  "outputDirectory": ".next/standalone",
-  "installCommand": "bun install --production",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
   "framework": "nextjs",
-  "regions": ["hkg1", "sfo1"],
   "functions": {
     "src/app/api/**": {
-      "maxDuration": 30
+      "maxDuration": 10
     }
   },
   "env": {
     "NODE_ENV": "production"
-  },
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api/:path*"
-    }
-  ]
+  }
 }
