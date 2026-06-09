@@ -16,7 +16,9 @@ import {
   TrendingUp,
   Clock,
   MapPin,
-  Activity
+  Activity,
+  FileText,
+  Settings
 } from 'lucide-react'
 
 export default function Dashboard() {
