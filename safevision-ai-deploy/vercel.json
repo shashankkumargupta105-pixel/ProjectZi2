@@ -1,0 +1,15 @@
+{
+  "buildCommand": "bun run build",
+  "outputDirectory": ".next/standalone",
+  "installCommand": "bun install --production",
+  "framework": "nextjs",
+  "regions": ["hkg1", "sfo1"],
+  "functions": {
+    "src/app/api/**": {
+      "maxDuration": 30
+    }
+  },
+  "env": {
+    "NODE_ENV": "production"
+  }
+}

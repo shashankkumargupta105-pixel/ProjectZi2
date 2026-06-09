@@ -1,0 +1,148 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  SAFETY_OFFICER
+  VIEWER
+}
+
+enum ViolationType {
+  HELMET_MISSING
+  NO_SAFETY_VEST
+  NO_HARD_HAT
+  NO_SAFETY_GLASSES
+  NO_HARNESS
+  UNSAFE_BEHAVIOR
+}
+
+enum AlertChannel {
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum AlertStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      UserRole @default(VIEWER)
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  settings  UserSettings?
+}
+
+model UserSettings {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alertThreshold   Int      @default(3)
+  emailNotifications Boolean @default(true)
+  smsNotifications  Boolean @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Camera {
+  id          String   @id @default(cuid())
+  name        String
+  location    String
+  rtspUrl     String?
+  status      String   @default("active") // active, inactive, maintenance
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  violations  Violation[]
+  complianceScores ComplianceScore[]
+}
+
+model Worker {
+  id          String   @id @default(cuid())
+  name        String
+  workerId    String   @unique
+  department  String
+  position    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  violations  Violation[]
+  attendance  Attendance[]
+}
+
+model Violation {
+  id          String         @id @default(cuid())
+  workerId    String
+  cameraId    String
+  type        ViolationType
+  confidence  Float
+  snapshotUrl String?
+  timestamp   DateTime       @default(now())
+  isResolved  Boolean        @default(false)
+  resolvedAt  DateTime?
+  notes       String?
+  
+  // Relations
+  worker      Worker        @relation(fields: [workerId], references: [id])
+  camera      Camera        @relation(fields: [cameraId], references: [id])
+  alerts      Alert[]
+}
+
+model Attendance {
+  id          String   @id @default(cuid())
+  workerId    String
+  checkIn     DateTime
+  checkOut    DateTime?
+  shift       String?
+  date        DateTime @default(now())
+  notes       String?
+  
+  // Relations
+  worker      Worker   @relation(fields: [workerId], references: [id])
+}
+
+model Alert {
+  id          String       @id @default(cuid())
+  violationId String
+  channel     AlertChannel
+  status      AlertStatus  @default(PENDING)
+  sentAt      DateTime?
+  failedAt    DateTime?
+  errorMessage String?
+  retryCount  Int          @default(0)
+  maxRetries  Int          @default(3)
+  
+  // Relations
+  violation   Violation    @relation(fields: [violationId], references: [id])
+}
+
+model ComplianceScore {
+  id          String   @id @default(cuid())
+  cameraId    String
+  date        DateTime @default(now())
+  score       Float
+  totalChecks Int
+  violationsCount Int
+  
+  // Relations
+  camera      Camera   @relation(fields: [cameraId], references: [id])
+}
