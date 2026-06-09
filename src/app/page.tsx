@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Layout from '@/components/layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { useWebSocket } from '@/hooks/use-websocket'
 import { 
   Shield, 
   Users, 
@@ -23,14 +24,16 @@ import {
 
 export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false)
+  const { isConnected, lastUpdate, realtimeEvents, requestUpdate } = useWebSocket()
 
+  // Update stats with real-time data
   const complianceStats = [
     {
       title: 'Overall Compliance',
-      value: '94%',
+      value: lastUpdate?.complianceScore ? `${lastUpdate.complianceScore}%` : '94%',
       change: '+2.5%',
       trend: 'up',
-      progress: 94,
+      progress: lastUpdate?.complianceScore || 94,
       icon: CheckCircle
     },
     {
@@ -51,7 +54,7 @@ export default function Dashboard() {
     },
     {
       title: 'Violations Today',
-      value: '8',
+      value: lastUpdate?.violationCount ? `${lastUpdate.violationCount}` : '8',
       change: '-3',
       trend: 'down',
       progress: 25,
@@ -110,6 +113,27 @@ export default function Dashboard() {
     }
   ]
 
+  // Add real-time events to violations
+  useEffect(() => {
+    if (realtimeEvents.length > 0) {
+      const latestEvent = realtimeEvents[0]
+      if (latestEvent.type === 'violation' && recentViolations.length < 10) {
+        const newViolation = {
+          id: `V${Date.now()}`,
+          worker: latestEvent.data.worker || 'Unknown Worker',
+          type: latestEvent.data.type || 'UNSAFE_BEHAVIOR',
+          camera: latestEvent.data.camera || 'Unknown Camera',
+          time: 'Just now',
+          severity: latestEvent.data.severity || 'medium'
+        }
+        // Add to beginning of array
+        recentViolations.unshift(newViolation)
+        // Keep only last 10
+        recentViolations.splice(10)
+      }
+    }
+  }, [realtimeEvents])
+
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'high': return 'sv-text-alert-red'
@@ -133,8 +157,18 @@ export default function Dashboard() {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Dashboard</h1>
-          <p className="text-gray-400">Real-time industrial safety monitoring overview</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2">Dashboard</h1>
+              <p className="text-gray-400">Real-time industrial safety monitoring overview</p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className={`w-2 h-2 rounded-full ${isConnected ? 'sv-text-safe-green' : 'sv-text-alert-red'}`}></div>
+              <span className="text-sm text-gray-400">
+                {isConnected ? 'Live' : 'Disconnected'}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Stats Cards */}
@@ -158,6 +192,39 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
+
+        {/* Real-time Events Feed */}
+        {realtimeEvents.length > 0 && (
+          <Card className="sv-bg-card border-sv-border-custom mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Zap className="w-5 h-5 sv-text-electric-blue" />
+                <span>Real-time Events</span>
+                <Badge variant="secondary" className="sv-text-electric-blue">Live</Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {realtimeEvents.slice(0, 5).map((event, index) => (
+                  <div key={index} className="flex items-center space-x-3 p-3 sv-bg-dark rounded-lg">
+                    <div className={`w-2 h-2 rounded-full ${
+                      event.type === 'violation' ? 'sv-text-alert-red' : 
+                      event.type === 'alert' ? 'sv-text-electric-blue' : 'sv-text-safe-green'
+                    }`}></div>
+                    <div className="flex-1">
+                      <div className="text-sm text-white">
+                        {event.type === 'violation' && `New violation detected: ${event.data.type}`}
+                        {event.type === 'alert' && `Alert: ${event.data.message}`}
+                        {event.type === 'status_update' && `Status updated: ${event.data.compliance}% compliance`}
+                      </div>
+                      <div className="text-xs text-gray-400">{new Date(event.timestamp).toLocaleTimeString()}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Recent Violations */}
