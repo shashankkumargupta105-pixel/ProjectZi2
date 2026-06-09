@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { useWebSocket } from '@/hooks/use-websocket'
+import { useMockWebSocket } from '@/hooks/use-mock-websocket'
 import { 
   Shield, 
   Users, 
@@ -24,7 +24,7 @@ import {
 
 export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false)
-  const { isConnected, lastUpdate, realtimeEvents, requestUpdate } = useWebSocket()
+  const { isConnected, lastUpdate, realtimeEvents, requestUpdate } = useMockWebSocket()
 
   // Update stats with real-time data
   const complianceStats = [
